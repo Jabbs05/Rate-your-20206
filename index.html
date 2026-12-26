@@ -54,7 +54,7 @@ const H=[["#ffe27a","🎆🎇🥂✨","New year, loud cheer"],["#ffa8b8","❤️
 function deco(k){const b=document.getElementById("fx");b.innerHTML="";if(k<0)return;const e=Array.from(new Intl.Segmenter().segment(H[k][1]),s=>s.segment);for(let n=0;n<14;n++){const s=document.createElement("span");s.textContent=e[n%e.length];s.style.cssText="left:"+(n*7.1)+"%;animation-delay:-"+(n*1.7%9)+"s;font-size:"+(18+n%4*7)+"px";b.append(s)}}
 function month(){
  clearTimeout(tm);busy=false;document.body.style.background=H[i][0];deco(i);
- app.innerHTML='<div class="dots">'+R.map(v=>'<i style="'+(v?'background:#1b1440':'')+'"></i>').join("")+'</div><h2>'+M[i]+'</h2><p><b>'+H[i][2]+'</b></p><div class="face" id="f">🤔</div><p id="t">Tap your score, 1 to 10</p><div class="grid" id="g"></div>';
+ app.innerHTML='<div class="dots">'+R.map((v,k)=>'<i style="'+(k<=i?'background:#1b1440':'')+'"></i>').join("")+'</div><h2>'+M[i]+'</h2><p><b>'+H[i][2]+'</b></p><div class="face" id="f">🤔</div><p id="t">Tap your score, 1 to 10</p><div class="grid" id="g"></div>';
  for(let n=1;n<=10;n++){const b=btn(n,()=>pick(n,b));if(R[i]===n){b.className="on";show(n)}document.getElementById("g").append(b)}
  const nx=btn(i<11?"Next":"See my card",()=>{if(!R[i])return;if(i<11){i++;month()}else{clearTimeout(tm);result()}},"wide");nx.id="nx";nx.disabled=!R[i];
 
