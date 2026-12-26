@@ -5,26 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rate My 2026</title>
 <meta name="claude:search" content="Rate My 2026 is a playful year-in-review game. Visitors score each month of 2026 from 1 to 10 and get a colorful results card to save or screenshot and share.">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chewy&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body{margin:0;font-family:"Bricolage Grotesque",system-ui,sans-serif;background:#cfe3ff;color:#1b1440;transition:background .35s}
+body{margin:0;font-family:"Chewy",system-ui,sans-serif;background:#cfe3ff;color:#1b1440;transition:background .35s}
 main{max-width:440px;margin:auto;padding:24px 18px;text-align:center}
 h1{font-size:2.8rem;line-height:1;margin:.3em 0}
 h2{font-size:2.2rem;margin:.2em 0}
 .face{font-size:6rem;line-height:1.3;display:inline-block}
 .pop{animation:p .3s}@keyframes p{50%{transform:scale(1.3) rotate(-8deg)}}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}
-button,a.btn{font:800 1.1rem "Bricolage Grotesque",system-ui,sans-serif;border:3px solid #1b1440;border-radius:14px;background:#fff;color:#1b1440;padding:13px 4px;cursor:pointer;box-shadow:0 4px 0 #1b1440;text-decoration:none}
+button,a.btn{font:800 1.1rem "Chewy",system-ui,sans-serif;border:3px solid #1b1440;border-radius:14px;background:#fff;color:#1b1440;padding:13px 4px;cursor:pointer;box-shadow:0 4px 0 #1b1440;text-decoration:none}
+button:disabled{opacity:.4;cursor:default}
 button:active{transform:translateY(4px);box-shadow:none}
 button.on{background:#1b1440;color:#fff}
 .wide{display:block;width:100%;margin-top:14px}
 .dots{display:flex;gap:4px}.dots i{flex:1;height:10px;border-radius:5px;background:#fff}
 img{width:100%;border-radius:16px;border:3px solid #1b1440;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}body{transition:none}}
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:.7}#fx span{position:absolute;top:-50px;animation:fall 9s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+main{position:relative}.face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+@media (prefers-reduced-motion:reduce){#fx{display:none}}
 </style>
 </head>
 <body>
+<div id="fx" aria-hidden="true"></div>
 <main id="app"></main>
 <script>
 const M=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -37,41 +43,50 @@ try{const s=JSON.parse(localStorage.getItem("r26"));if(Array.isArray(s)&&s.lengt
 const save=()=>{try{localStorage.setItem("r26",JSON.stringify(R))}catch(e){}};
 function btn(t,fn,c){const b=document.createElement("button");b.textContent=t;b.className=c||"";b.onclick=fn;return b}
 function start(){
+ deco(-1);
  document.body.style.background="#cfe3ff";
  app.innerHTML='<div class="face">🗓️</div><h1>How was your 2026, really?</h1><p>Score all 12 months and get your year on one card.</p>';
- const n=R.findIndex(x=>!x);
- app.append(btn(R[0]?(n<0?"See my card":"Continue rating"):"Start rating",()=>{if(n<0)result();else{i=n;month()}},"wide"));
+ app.append(btn("Start from January",()=>{i=0;month()},"wide"));
+ if(R.every(Boolean))app.append(btn("See my card",result,"wide"));
 }
+let tm;
+const H=[["#ffe27a","🎆🎇🥂✨","New year, loud cheer"],["#ffa8b8","❤️💖💘🌹","Hearts and Cupid’s darts"],["#c9efb0","🌸🌷🦋🌼","Blooms chase the glooms"],["#e3d1ff","🐣🥚🐰🌷","Bunny hops and candy drops"],["#ffd34d","👷🛠️💼☕","Work, work, then perk"],["#8fdcff","☀️😎🍦🌻","June: sunny afternoon"],["#ffe066","☀️🏖️🌊🍉","July: beach and blue sky"],["#ffc56b","☀️🍹🌴🕶️","August: sun-kissed and sawdust"],["#f0b27a","🍂🍁🍄🌰","Leaves fall, cosy for all"],["#ff9d3c","🎃👻🦇🕸️","Boo! Who scared you?"],["#e8b98a","🦃🥧🌽🍂","Gobble till you wobble"],["#a9e5bd","🎄🎅❄️🎁","Jingle, mingle, sparkle and tingle"]];
+function deco(k){const b=document.getElementById("fx");b.innerHTML="";if(k<0)return;const e=Array.from(new Intl.Segmenter().segment(H[k][1]),s=>s.segment);for(let n=0;n<14;n++){const s=document.createElement("span");s.textContent=e[n%e.length];s.style.cssText="left:"+(n*7.1)+"%;animation-delay:-"+(n*1.7%9)+"s;font-size:"+(18+n%4*7)+"px";b.append(s)}}
 function month(){
- busy=false;
- app.innerHTML='<div class="dots">'+R.map(v=>'<i style="'+(v?'background:#1b1440':'')+'"></i>').join("")+'</div><h2>'+M[i]+'</h2><div class="face" id="f">🤔</div><p id="t">Tap your score, 1 to 10</p><div class="grid" id="g"></div>';
+ clearTimeout(tm);busy=false;document.body.style.background=H[i][0];deco(i);
+ app.innerHTML='<div class="dots">'+R.map(v=>'<i style="'+(v?'background:#1b1440':'')+'"></i>').join("")+'</div><h2>'+M[i]+'</h2><p><b>'+H[i][2]+'</b></p><div class="face" id="f">🤔</div><p id="t">Tap your score, 1 to 10</p><div class="grid" id="g"></div>';
  for(let n=1;n<=10;n++){const b=btn(n,()=>pick(n,b));if(R[i]===n){b.className="on";show(n)}document.getElementById("g").append(b)}
+ const nx=btn(i<11?"Next":"See my card",()=>{if(!R[i])return;if(i<11){i++;month()}else{clearTimeout(tm);result()}},"wide");nx.id="nx";nx.disabled=!R[i];
+
  if(i)app.append(btn("Back",()=>{i--;month()},"wide"));
+ app.append(nx);
 }
 function show(n){
  const f=document.getElementById("f");f.textContent=F[n-1];f.classList.remove("pop");void f.offsetWidth;f.classList.add("pop");
- document.getElementById("t").textContent=T[n-1];document.body.style.background=C[n-1];
+ document.getElementById("t").textContent=T[n-1];
 }
 function pick(n,b){
- if(busy)return;busy=true;R[i]=n;save();show(n);
+ if(busy)return;const first=!R[i];busy=true;R[i]=n;document.getElementById("nx").disabled=false;save();show(n);
  [...b.parentNode.children].forEach(x=>x.className="");b.className="on";
- setTimeout(()=>{if(i<11){i++;month()}else result()},800);
+ if(!first){busy=false;return}
+ tm=setTimeout(()=>{if(i<11){i++;month()}else result()},800);
 }
 function card(){
  const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d");
- const txt=(s,a,b,z,col)=>{x.font="800 "+z+'px "Bricolage Grotesque",system-ui,sans-serif';x.fillStyle=col||"#1b1440";x.textAlign="center";x.fillText(s,a,b)};
+ const txt=(s,a,b,z,col)=>{x.font="800 "+z+'px "Chewy",system-ui,sans-serif';x.fillStyle=col||"#1b1440";x.textAlign="center";x.fillText(s,a,b)};
  x.fillStyle="#fff8fc";x.fillRect(0,0,1080,1350);
  txt("My 2026, rated",540,130,88);
  R.forEach((v,k)=>{const a=45+(k%3)*335,b=190+Math.floor(k/3)*250;
-  x.fillStyle=C[v-1];x.beginPath();x.rect(a,b,320,235);x.fill();x.lineWidth=5;x.strokeStyle="#1b1440";x.stroke();
-  txt(M[k],a+160,b+52,40);txt(F[v-1],a+160,b+138,76);txt(v+"/10",a+160,b+210,54)});
+  x.fillStyle=H[k][0];x.beginPath();x.rect(a,b,320,235);x.fill();x.lineWidth=5;x.strokeStyle="#1b1440";x.stroke();
+  txt(M[k],a+160,b+52,40);txt(Array.from(new Intl.Segmenter().segment(H[k][1]))[0].segment,a+40,b+52,38);txt(F[v-1],a+160,b+138,76);txt(v+"/10",a+160,b+210,54)});
  const avg=R.reduce((s,v)=>s+v,0)/12;
  txt("Year score: "+avg.toFixed(1)+"/10",540,1245,64);
  txt("Best: "+M[R.indexOf(Math.max(...R))]+"   Rate yours too!",540,1310,34);
  return c.toDataURL("image/png");
 }
 async function result(){
- try{await document.fonts.load('800 40px "Bricolage Grotesque"')}catch(e){}
+ deco(11);
+ try{await document.fonts.load('800 40px "Chewy"')}catch(e){}
  const url=card();document.body.style.background="#ffd0a8";
  app.innerHTML='<h2>Your year is in 🎉</h2><img alt="Your ratings for all 12 months of 2026"><p>Press and hold (or right-click) the card to save it, or take a screenshot.</p>';
  app.querySelector("img").src=url;
